@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator HPP & Margin — CCP</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="shell">
+  <div class="wrap" id="app">
+
+    <div class="topbar">
+      <div>
+        <div class="brand">Lembar kerja produksi</div>
+        <h1>Kalkulator HPP & margin</h1>
+      </div>
+      <a class="nav-link" href="admin.html">⚙ Kelola bahan & harga</a>
+    </div>
+
+    <div class="steps">
+      <div class="step-tab active" data-step="1">
+        <div class="step-num">01</div>
+        <div class="step-label">Pilih grade</div>
+      </div>
+      <div class="step-tab" data-step="2">
+        <div class="step-num">02</div>
+        <div class="step-label">Batch & HPP</div>
+      </div>
+      <div class="step-tab" data-step="3">
+        <div class="step-num">03</div>
+        <div class="step-label">Kemasan & margin</div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel1">
+      <div class="card-title">Pilih formula grade</div>
+      <div id="noGradeWarning"></div>
+      <div class="grade-grid" id="gradeGrid"></div>
+      <div class="card" id="gradeDetailCard"></div>
+      <div class="note">Klik kartu di atas untuk lihat komposisi bahan per grade. Mau ubah bahan, harga, atau komposisi? Buka <a href="admin.html">halaman Kelola</a>.</div>
+    </div>
+
+    <div class="panel hidden" id="panel2">
+      <div class="card-title">Tentukan volume batch produksi</div>
+      <div class="card">
+        <div class="slider-row">
+          <input type="range" id="batchSlider" min="5" max="200" step="1" value="50">
+          <div class="bigval" id="batchVal">50 L</div>
+        </div>
+        <div class="field-row" style="margin-top:4px;">
+          <div class="field" style="max-width:160px;">
+            <label>Atau ketik manual</label>
+            <input type="number" id="batchInput" min="5" max="200" value="50">
+          </div>
+        </div>
+        <div class="note">Rentang 5–200 liter per batch. Formula otomatis dikalikan proporsional dari basis komposisi grade.</div>
+      </div>
+
+      <div class="card-title">Kebutuhan bahan untuk batch ini</div>
+      <table class="lines" id="batchTable"></table>
+
+      <div class="card-title" style="margin-top:18px;">Ringkasan HPP batch</div>
+      <div class="stat-grid">
+        <div class="stat"><div class="lbl">Volume batch</div><div class="val" id="statVol">50 L</div></div>
+        <div class="stat"><div class="lbl">HPP bahan baku</div><div class="val" id="statHppBahan">Rp 0</div></div>
+        <div class="stat"><div class="lbl">HPP per liter</div><div class="val" id="statHppLiter">Rp 0</div></div>
+        <div class="stat"><div class="lbl">Grade dipilih</div><div class="val" id="statGrade" style="font-size:14px;">-</div></div>
+      </div>
+    </div>
+
+    <div class="panel hidden" id="panel3">
+      <div class="card-title">Biaya overhead per bulan (sekali isi, otomatis dibagi ke tiap liter)</div>
+      <div class="card">
+        <div class="field-row">
+          <div class="field">
+            <label>Gaji karyawan / bulan</label>
+            <input type="number" id="gajiBulan" step="50000">
+            <div class="hint">Total gaji yang mau dialokasikan ke produksi</div>
+          </div>
+          <div class="field">
+            <label>Listrik / bulan</label>
+            <input type="number" id="listrikBulan" step="25000">
+            <div class="hint">Estimasi tagihan listrik untuk produksi</div>
+          </div>
+          <div class="field">
+            <label>Liter produksi rata-rata / bulan</label>
+            <input type="number" id="literBulan" step="50">
+            <div class="hint">Total liter yang biasa diproduksi sebulan</div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="field-row" style="margin-bottom:0;">
+          <div class="field">
+            <label>Overhead gaji / liter</label>
+            <input type="text" id="ohGajiPerL" disabled style="font-family:var(--mono);background:#f3f0e8;">
+          </div>
+          <div class="field">
+            <label>Overhead listrik / liter</label>
+            <input type="text" id="ohListrikPerL" disabled style="font-family:var(--mono);background:#f3f0e8;">
+          </div>
+          <div class="field">
+            <label>Total overhead / liter</label>
+            <input type="text" id="ohTotalPerL" disabled style="font-family:var(--mono);background:#f3f0e8;font-weight:700;">
+          </div>
+        </div>
+      </div>
+
+      <div class="card-title">
+        <span>Pilih ukuran kemasan</span>
+        <a class="note" href="admin.html" style="text-decoration:none;">+ tambah ukuran kemasan</a>
+      </div>
+      <div class="pack-tabs" id="packTabs"></div>
+
+      <div class="card" id="customPackCard" style="display:none;">
+        <div class="field-row" style="margin-bottom:0;">
+          <div class="field" style="max-width:200px;">
+            <label>Volume kemasan custom (ml)</label>
+            <input type="number" id="customMl" value="250" min="1">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="field-row">
+          <div class="field">
+            <label>Biaya kemasan (botol/jerigen) / pcs</label>
+            <input type="number" id="biayaKemasan" value="0" step="500">
+          </div>
+          <div class="field">
+            <label>Biaya label / sticker / pcs</label>
+            <input type="number" id="biayaLabel" value="0" step="100">
+          </div>
+          <div class="field">
+            <label>Harga jual / pcs</label>
+            <input type="number" id="hargaJual" value="0" step="500">
+          </div>
+        </div>
+      </div>
+
+      <div id="capacityWarn"></div>
+
+      <div class="card-title">Estimasi margin bersih per pcs</div>
+      <table class="lines" id="marginTable"></table>
+
+      <div class="margin-display">
+        <div class="row"><div class="lbl">Harga jual / pcs</div><div class="v" id="mJual">Rp 0</div></div>
+        <div class="row muted-row"><div class="lbl">HPP bahan (proporsi volume)</div><div class="v" id="mBahan">Rp 0</div></div>
+        <div class="row muted-row"><div class="lbl">Overhead gaji + listrik</div><div class="v" id="mOverhead">Rp 0</div></div>
+        <div class="row muted-row"><div class="lbl">Kemasan + label</div><div class="v" id="mKemasan">Rp 0</div></div>
+        <div class="row hero"><div class="lbl">Margin bersih / pcs</div><div class="v" id="mMargin">Rp 0</div></div>
+        <div class="row"><div class="lbl">Margin bersih %</div><div class="v" id="mMarginPct">0%</div></div>
+        <div class="row"><div class="lbl">Jumlah pcs dari batch ini</div><div class="v" id="mPcs">0 pcs</div></div>
+        <div class="row"><div class="lbl">Total margin bersih / batch</div><div class="v" id="mTotalBatch">Rp 0</div></div>
+      </div>
+    </div>
+
+    <div class="foot-actions" id="footActions"></div>
+  </div>
+
+  <div style="text-align:center;margin-top:14px;">
+    <span class="note">Data tersimpan di browser ini saja (localStorage). Buka <a href="admin.html">Kelola bahan & harga</a> untuk mengubah bahan baku, harga, formula, atau ukuran kemasan.</span>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+const fmtRp = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+const fmtNum = n => Math.round(n).toLocaleString('id-ID');
+
+let DATA = loadData();
+
+let state = {
+  step: 1,
+  gradeId: DATA.grades.length ? DATA.grades[0].id : null,
+  batchL: 50,
+  activePack: DATA.kemasan.length ? DATA.kemasan[0].id : 'custom',
+  customMl: 250,
+};
+
+function currentGrade(){ return gradeById(DATA, state.gradeId); }
+
+function renderGradeGrid(){
+  const el = document.getElementById('gradeGrid');
+  const warnEl = document.getElementById('noGradeWarning');
+  if (!DATA.grades.length){
+    el.innerHTML = '';
+    warnEl.innerHTML = `<div class="warn-banner">Belum ada grade/formula. Tambahkan dulu di <a href="admin.html">halaman Kelola</a>.</div>`;
+    return;
+  }
+  warnEl.innerHTML = '';
+  el.innerHTML = DATA.grades.map(g => `
+    <div class="grade-card ${g.id===state.gradeId?'active':''}" style="--gc:${g.warna};--gc-soft:${g.warnaSoft};" data-grade="${g.id}">
+      <div class="gname">${g.nama}</div>
+      <div class="gprice">${fmtRp(hppPerLiter(DATA, g))}/L</div>
+    </div>`).join('');
+  el.querySelectorAll('.grade-card').forEach(c => {
+    c.addEventListener('click', () => { state.gradeId = c.dataset.grade; renderAll(); });
+  });
+}
+
+function renderGradeDetail(){
+  const g = currentGrade();
+  const card = document.getElementById('gradeDetailCard');
+  if (!g){ card.innerHTML=''; return; }
+  const hpl = hppPerLiter(DATA, g);
+  const sumQty = totalQtyKomposisi(g);
+  const mismatch = Math.abs(sumQty - g.basisLiter) > 0.001;
+  card.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;">
+      <div style="font-weight:700;font-size:16px;">${g.nama}</div>
+      <div style="font-family:var(--mono);font-size:13px;color:${g.warna};font-weight:700;">${fmtRp(hpl)} / liter</div>
+    </div>
+    ${mismatch ? `<div class="warn-banner" style="margin-bottom:10px;">Total komposisi ${sumQty.toFixed(3)} ≠ basis ${g.basisLiter} L. Cek di halaman Kelola.</div>` : ''}
+    <table class="lines">
+      <tr><th>Bahan</th><th class="r">Qty / ${g.basisLiter}L</th></tr>
+      ${g.komposisi.map(it => {
+        const b = bahanById(DATA, it.bahanId);
+        return `<tr><td class="name">${b ? b.nama : '(bahan dihapus: '+it.bahanId+')'}</td><td class="r">${it.qty.toFixed(3)} ${b ? b.satuan : ''}</td></tr>`;
+      }).join('')}
+    </table>`;
+}
+
+function renderBatch(){
+  const g = currentGrade();
+  const tbl = document.getElementById('batchTable');
+  if (!g){
+    tbl.innerHTML = '';
+    document.getElementById('statVol').textContent = '-';
+    document.getElementById('statHppBahan').textContent = 'Rp 0';
+    document.getElementById('statHppLiter').textContent = 'Rp 0';
+    document.getElementById('statGrade').textContent = '-';
+    return 0;
+  }
+  const scale = state.batchL / g.basisLiter;
+  let rows = `<tr><th>Bahan</th><th class="r">Qty</th><th class="r">Biaya</th></tr>`;
+  let total = 0;
+  g.komposisi.forEach(it => {
+    const b = bahanById(DATA, it.bahanId);
+    if (!b) return;
+    const qty = it.qty * scale;
+    const cost = qty * b.harga;
+    total += cost;
+    rows += `<tr><td class="name">${b.nama}</td><td class="r">${qty.toFixed(3)} ${b.satuan}</td><td class="r">${b.harga>0 ? fmtRp(cost) : '—'}</td></tr>`;
+  });
+  rows += `<tr class="total"><td class="name">Total HPP bahan baku</td><td class="r">${state.batchL} L</td><td class="r">${fmtRp(total)}</td></tr>`;
+  tbl.innerHTML = rows;
+
+  document.getElementById('statVol').textContent = state.batchL + ' L';
+  document.getElementById('statHppBahan').textContent = fmtRp(total);
+  document.getElementById('statHppLiter').textContent = fmtRp(total / state.batchL);
+  document.getElementById('statGrade').textContent = g.nama;
+
+  return total;
+}
+
+function getPackMl(){
+  if (state.activePack === 'custom') return state.customMl || 0;
+  const p = DATA.kemasan.find(k => k.id === state.activePack);
+  return p ? p.ml : 0;
+}
+
+function renderOverhead(){
+  const gaji = parseFloat(document.getElementById('gajiBulan').value) || 0;
+  const listrik = parseFloat(document.getElementById('listrikBulan').value) || 0;
+  const literBulan = parseFloat(document.getElementById('literBulan').value) || 1;
+  DATA.overhead.gajiBulan = gaji;
+  DATA.overhead.listrikBulan = listrik;
+  DATA.overhead.literBulan = literBulan;
+  saveData(DATA);
+  const ohGaji = gaji / literBulan;
+  const ohListrik = listrik / literBulan;
+  document.getElementById('ohGajiPerL').value = fmtRp(ohGaji);
+  document.getElementById('ohListrikPerL').value = fmtRp(ohListrik);
+  document.getElementById('ohTotalPerL').value = fmtRp(ohGaji + ohListrik);
+  return ohGaji + ohListrik;
+}
+
+function renderPackTabs(){
+  const el = document.getElementById('packTabs');
+  const tabs = DATA.kemasan.map(p => `<div class="pack-tab ${p.id===state.activePack?'active':''}" data-pack="${p.id}">${p.label}</div>`).join('');
+  const customTab = `<div class="pack-tab ${state.activePack==='custom'?'active':''}" data-pack="custom">Custom</div>`;
+  el.innerHTML = tabs + customTab;
+  el.querySelectorAll('.pack-tab').forEach(t => {
+    t.addEventListener('click', () => {
+      state.activePack = t.dataset.pack;
+      document.getElementById('customPackCard').style.display = state.activePack === 'custom' ? 'block' : 'none';
+      renderPackTabs();
+      renderMargin();
+    });
+  });
+  document.getElementById('customPackCard').style.display = state.activePack === 'custom' ? 'block' : 'none';
+}
+
+function renderMargin(){
+  const hppBahanTotal = renderBatch();
+  const hppPerLiterVal = state.batchL > 0 ? hppBahanTotal / state.batchL : 0;
+  const ohPerLiter = renderOverhead();
+
+  const packMl = getPackMl();
+  const packLiter = packMl / 1000;
+
+  const biayaKemasan = parseFloat(document.getElementById('biayaKemasan').value) || 0;
+  const biayaLabel = parseFloat(document.getElementById('biayaLabel').value) || 0;
+  const hargaJual = parseFloat(document.getElementById('hargaJual').value) || 0;
+
+  const bahanPerPcs = hppPerLiterVal * packLiter;
+  const ohPerPcs = ohPerLiter * packLiter;
+  const kemasanPerPcs = biayaKemasan + biayaLabel;
+  const totalCostPerPcs = bahanPerPcs + ohPerPcs + kemasanPerPcs;
+  const marginPerPcs = hargaJual - totalCostPerPcs;
+  const marginPct = hargaJual > 0 ? (marginPerPcs / hargaJual) * 100 : 0;
+
+  const maxPcsFromBatch = packLiter > 0 ? Math.floor((state.batchL * 1000) / packMl) : 0;
+  const totalMarginBatch = marginPerPcs * maxPcsFromBatch;
+
+  document.getElementById('marginTable').innerHTML = `
+    <tr><th>Komponen biaya</th><th class="r">per pcs (${packMl} ml)</th></tr>
+    <tr><td class="name">HPP bahan baku</td><td class="r">${fmtRp(bahanPerPcs)}</td></tr>
+    <tr><td class="name">Overhead gaji + listrik</td><td class="r">${fmtRp(ohPerPcs)}</td></tr>
+    <tr><td class="name">Kemasan + label</td><td class="r">${fmtRp(kemasanPerPcs)}</td></tr>
+    <tr class="total"><td class="name">Total biaya produksi / pcs</td><td class="r">${fmtRp(totalCostPerPcs)}</td></tr>`;
+
+  document.getElementById('mJual').textContent = fmtRp(hargaJual);
+  document.getElementById('mBahan').textContent = fmtRp(bahanPerPcs);
+  document.getElementById('mOverhead').textContent = fmtRp(ohPerPcs);
+  document.getElementById('mKemasan').textContent = fmtRp(kemasanPerPcs);
+  const marginEl = document.getElementById('mMargin');
+  marginEl.textContent = fmtRp(marginPerPcs);
+  marginEl.className = 'v ' + (marginPerPcs >= 0 ? 'pos' : 'neg');
+  const pctEl = document.getElementById('mMarginPct');
+  pctEl.textContent = marginPct.toFixed(1) + '%';
+  pctEl.className = 'v ' + (marginPct >= 0 ? 'pos' : 'neg');
+  document.getElementById('mPcs').textContent = fmtNum(maxPcsFromBatch) + ' pcs';
+  const totalBatchEl = document.getElementById('mTotalBatch');
+  totalBatchEl.textContent = fmtRp(totalMarginBatch);
+  totalBatchEl.className = 'v ' + (totalMarginBatch >= 0 ? 'pos' : 'neg');
+
+  const warnEl = document.getElementById('capacityWarn');
+  if (hargaJual === 0) {
+    warnEl.innerHTML = `<div class="warn-banner">Isi harga jual per pcs supaya margin bisa dihitung.</div>`;
+  } else if (marginPerPcs < 0) {
+    warnEl.innerHTML = `<div class="warn-banner">Harga jual belum menutup biaya produksi — margin negatif untuk kemasan ini.</div>`;
+  } else {
+    warnEl.innerHTML = '';
+  }
+}
+
+function switchStep(n){
+  state.step = n;
+  document.querySelectorAll('.step-tab').forEach(t => t.classList.toggle('active', parseInt(t.dataset.step) === n));
+  document.getElementById('panel1').classList.toggle('hidden', n !== 1);
+  document.getElementById('panel2').classList.toggle('hidden', n !== 2);
+  document.getElementById('panel3').classList.toggle('hidden', n !== 3);
+  renderFootActions();
+}
+
+function renderFootActions(){
+  const el = document.getElementById('footActions');
+  let html = '';
+  if (state.step > 1) html += `<button id="btnBack">Kembali</button>`;
+  if (state.step < 3) html += `<button id="btnNext" class="primary">Lanjut</button>`;
+  el.innerHTML = html;
+  const back = document.getElementById('btnBack');
+  const next = document.getElementById('btnNext');
+  if (back) back.addEventListener('click', () => switchStep(state.step - 1));
+  if (next) next.addEventListener('click', () => switchStep(state.step + 1));
+}
+
+document.querySelectorAll('.step-tab').forEach(t => {
+  t.addEventListener('click', () => switchStep(parseInt(t.dataset.step)));
+});
+
+document.getElementById('batchSlider').addEventListener('input', e => {
+  state.batchL = parseInt(e.target.value);
+  document.getElementById('batchInput').value = state.batchL;
+  document.getElementById('batchVal').textContent = state.batchL + ' L';
+  renderMargin();
+});
+document.getElementById('batchInput').addEventListener('input', e => {
+  let v = parseInt(e.target.value) || 5;
+  v = Math.max(5, Math.min(200, v));
+  state.batchL = v;
+  document.getElementById('batchSlider').value = v;
+  document.getElementById('batchVal').textContent = v + ' L';
+  renderMargin();
+});
+
+['gajiBulan','listrikBulan','literBulan','biayaKemasan','biayaLabel','hargaJual','customMl'].forEach(id => {
+  document.getElementById(id).addEventListener('input', e => {
+    if (id === 'customMl') state.customMl = parseFloat(e.target.value) || 0;
+    renderMargin();
+  });
+});
+
+function renderAll(){
+  // reload data in case admin page updated it in another tab
+  DATA = loadData();
+  if (!gradeById(DATA, state.gradeId) && DATA.grades.length) {
+    state.gradeId = DATA.grades[0].id;
+  }
+  document.getElementById('gajiBulan').value = DATA.overhead.gajiBulan;
+  document.getElementById('listrikBulan').value = DATA.overhead.listrikBulan;
+  document.getElementById('literBulan').value = DATA.overhead.literBulan;
+
+  renderGradeGrid();
+  renderGradeDetail();
+  renderPackTabs();
+  renderMargin();
+  renderFootActions();
+}
+
+window.addEventListener('storage', (e) => {
+  if (e.key === STORAGE_KEY) renderAll();
+});
+
+renderAll();
+</script>
+</body>
+</html>
